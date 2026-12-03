@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barbería – Reservas</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f3ee;--card:#fff;--tx:#1d1b18;--mu:#6b655c;--ac:#b8862b;--acx:#fff;--bd:#e3ddd2;--ok:#2e7d4f;--no:#b3402f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--card:#201d18;--tx:#f1ece2;--mu:#a39a8b;--ac:#d9a441;--acx:#1a1408;--bd:#34302a;--ok:#5cc08a;--no:#e27c6b}}
+:root[data-theme="dark"]{--bg:#15130f;--card:#201d18;--tx:#f1ece2;--mu:#a39a8b;--ac:#d9a441;--acx:#1a1408;--bd:#34302a;--ok:#5cc08a;--no:#e27c6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--bd);background:var(--card);flex-wrap:wrap}
+h1{font:700 1.2rem Georgia,serif;margin:0}nav{display:flex;gap:6px}
+nav button{background:none;border:1px solid var(--bd);color:var(--tx);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+main{max-width:760px;margin:0 auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{background:var(--ac);color:var(--acx);border:0;padding:11px 18px;border-radius:10px;font:600 1rem inherit;cursor:pointer;margin-top:14px;width:100%}
+.btn.s{width:auto;margin:0;padding:6px 10px;font-size:.8rem;background:none;color:var(--tx);border:1px solid var(--bd)}
+.mu{color:var(--mu);font-size:.9rem}.msg{padding:10px;border-radius:8px;margin-top:12px}
+.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.err{background:color-mix(in srgb,var(--no) 15%,transparent);color:var(--no)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:1.4rem}
+.cita{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}
+.tag.confirmada{color:var(--ok)}.tag.cancelada{color:var(--no)}.tag.completada{color:var(--mu)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs select{width:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>✂️ Barbería Clásica</h1>
+<nav><button id="nc" class="on">Reservar</button><button id="np">Panel del personal</button></nav></header>
+<main>
+<div id="cfg" class="msg err" hidden>Falta configurar Firebase: pega tus datos en <code>firebaseConfig</code> dentro del archivo.</div>
+<section id="vc">
+ <div class="card"><h2 style="margin-top:0">Reserva tu cita</h2>
+ <label>Nombre completo</label><input id="n" maxlength="80">
+ <div class="row"><div><label>Teléfono</label><input id="t" type="tel" maxlength="20"></div>
+ <div><label>Correo (opcional)</label><input id="e" type="email" maxlength="80"></div></div>
+ <div class="row"><div><label>Servicio</label><select id="s"><option>Corte clásico – S/ 25</option><option>Corte + barba – S/ 40</option><option>Barba – S/ 20</option><option>Corte niño – S/ 18</option></select></div>
+ <div><label>Barbero</label><select id="b"><option>Cualquiera</option><option>Carlos</option><option>Luis</option><option>Miguel</option></select></div></div>
+ <div class="row"><div><label>Fecha</label><input id="f" type="date"></div><div><label>Hora</label><input id="h" type="time" step="1800"></div></div>
+ <label>Notas</label><textarea id="o" rows="2" maxlength="300"></textarea>
+ <button class="btn" id="go">Enviar reserva</button><div id="m"></div></div>
+</section>
+<section id="vp" hidden>
+ <div id="lock" class="card"><h2 style="margin-top:0">🔒 Acceso del personal</h2>
+ <p class="mu" id="lt">Ingresa con tu usuario y contraseña.</p>
+ <div id="lf"><label>Usuario</label><input id="lu" autocomplete="username" maxlength="30"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><button class="btn" id="lg">Ingresar</button><div id="lm"></div></div></div>
+ <div id="panel" hidden>
+  <div class="cita" style="margin-bottom:12px;align-items:center"><span class="mu" id="who"></span><button class="btn s" id="out">Salir</button></div>
+  <div id="adm" class="card" hidden><b>Usuarios del personal</b><div id="sl" class="mu" style="margin:8px 0"></div>
+   <div class="row"><div><label>Usuario</label><input id="su" maxlength="30"></div><div><label>Contraseña (mín. 6)</label><input id="sp" type="password"></div></div>
+   <div class="row"><div><label>Nombre del barbero</label><input id="sn" maxlength="30" placeholder="Carlos"></div><div><label>Rol</label><select id="sr"><option value="barbero">Barbero</option><option value="admin">Administrador</option></select></div></div>
+   <button class="btn" id="sa">Agregar usuario</button><div id="sm"></div></div>
+  <div class="stats"><div class="stat"><b id="s1">0</b><span class="mu">Total</span></div><div class="stat"><b id="s2">0</b><span class="mu">Pendientes</span></div><div class="stat"><b id="s3">0</b><span class="mu">Confirmadas</span></div><div class="stat"><b id="s4">0</b><span class="mu">Hoy</span></div></div>
+  <div class="tabs"><select id="fb"><option value="">Todos los barberos</option><option>Cualquiera</option><option>Carlos</option><option>Luis</option><option>Miguel</option></select>
+  <select id="fe"><option value="">Todos los estados</option><option>pendiente</option><option>confirmada</option><option>completada</option><option>cancelada</option></select></div>
+  <div id="list"></div>
+ </div>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====== PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE ====== */
+const firebaseConfig={
+  apiKey:"AIzaSyC3pgRv-2MRaZKrGva6vZBCpgCJHc3mKUI",
+  authDomain:"barber-cfd79.firebaseapp.com",
+  projectId:"barber-cfd79",
+  storageBucket:"barber-cfd79.firebasestorage.app",
+  messagingSenderId:"832855037625",
+  appId:"1:832855037625:web:2a72bd10f92e1942782d68"
+};
+const DOMINIO="@barberia.app"; // los usuarios se guardan como usuario@barberia.app
+/* ===================================================== */
+
+const $=id=>document.getElementById(id);
+const hoy=()=>new Date().toISOString().slice(0,10);$('f').min=hoy();
+const configurado=!firebaseConfig.apiKey.startsWith("PEGA");
+$('cfg').hidden=configurado;
+let app,auth,db,sess=null,citas=[],staffList=[],unC=null,unS=null;
+if(configurado){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
+const msg=(el,t,c)=>{el.className='msg '+c;el.textContent=t};
+const okU=u=>/^[a-z0-9_.-]{3,30}$/.test(u);
+
+function view(){const p=location.hash==='#panel';
+ $('vc').hidden=p;$('vp').hidden=!p;$('nc').classList.toggle('on',!p);$('np').classList.toggle('on',p);
+ $('lock').hidden=!!sess;$('panel').hidden=!sess;}
+$('nc').onclick=()=>{location.hash='cliente'};$('np').onclick=()=>{location.hash='panel'};
+addEventListener('hashchange',view);view();
+
+/* ---- Cliente: enviar reserva (sin login) ---- */
+$('go').onclick=async()=>{
+ const m=$('m'),d={nombre:$('n').value.trim(),telefono:$('t').value.trim(),correo:$('e').value.trim(),
+  servicio:$('s').value,barbero:$('b').value,fecha:$('f').value,hora:$('h').value,notas:$('o').value.trim(),
+  estado:'pendiente',creado:Date.now()};
+ if(!d.nombre||!d.telefono||!d.fecha||!d.hora){msg(m,'Completa nombre, teléfono, fecha y hora.','err');return}
+ if(!configurado){msg(m,'Falta configurar Firebase.','err');return}
+ $('go').disabled=true;
+ try{await addDoc(collection(db,'citas'),d);msg(m,'¡Reserva enviada! Te confirmaremos pronto.','ok');
+  ['n','t','e','o','f','h'].forEach(i=>$(i).value='')}
+ catch(e){msg(m,'No se pudo enviar. Inténtalo de nuevo.','err')}
+ $('go').disabled=false;};
+
+/* ---- Personal: login con usuario y contraseña ---- */
+$('lg').onclick=async()=>{
+ const u=$('lu').value.trim().toLowerCase(),p=$('lp').value,m=$('lm');
+ if(!configurado){msg(m,'Falta configurar Firebase.','err');return}
+ if(!u||!p){msg(m,'Escribe usuario y contraseña.','err');return}
+ try{await signInWithEmailAndPassword(auth,u+DOMINIO,p);$('lp').value='';m.className='';m.textContent=''}
+ catch(e){msg(m,'Usuario o contraseña incorrectos.','err')}};
+$('out').onclick=()=>signOut(auth);
+
+if(configurado)onAuthStateChanged(auth,async user=>{
+ if(unC){unC();unC=null}if(unS){unS();unS=null}
+ if(!user){sess=null;citas=[];view();return}
+ try{const sn=await getDoc(doc(db,'staff',user.uid));
+  if(!sn.exists()){await signOut(auth);msg($('lm'),'Esta cuenta no tiene permiso de personal.','err');return}
+  sess={uid:user.uid,...sn.data()};
+ }catch(e){await signOut(auth);msg($('lm'),'No se pudo verificar el acceso.','err');return}
+ $('who').textContent='Sesión: '+sess.usuario+' ('+sess.rol+')';
+ $('adm').hidden=sess.rol!=='admin';view();
+ const q=sess.rol==='admin'?collection(db,'citas'):query(collection(db,'citas'),where('barbero','in',[sess.nombre,'Cualquiera']));
+ unC=onSnapshot(q,s=>{citas=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.creado-a.creado);render()},
+  ()=>{$('list').textContent='Sin acceso a las citas.'});
+ if(sess.rol==='admin')unS=onSnapshot(collection(db,'staff'),s=>{staffList=s.docs.map(d=>({id:d.id,...d.data()}));renderStaff()});
+});
+
+function render(){
+ const fb=$('fb').value,fe=$('fe').value;
+ $('s1').textContent=citas.length;$('s2').textContent=citas.filter(c=>c.estado==='pendiente').length;
+ $('s3').textContent=citas.filter(c=>c.estado==='confirmada').length;$('s4').textContent=citas.filter(c=>c.fecha===hoy()).length;
+ const L=$('list');L.textContent='';
+ const rows=citas.filter(c=>(!fb||c.barbero===fb)&&(!fe||c.estado===fe));
+ if(!rows.length){L.innerHTML='<p class="mu">No hay citas.</p>';return}
+ rows.forEach(c=>{const d=document.createElement('div');d.className='card';
+  const top=document.createElement('div');top.className='cita';
+  const a=document.createElement('div'),b=document.createElement('div');
+  const n=document.createElement('b');n.textContent=c.nombre;
+  const i=document.createElement('div');i.className='mu';i.textContent=`${c.fecha} · ${c.hora} · ${c.servicio} · Barbero: ${c.barbero}`;
+  const k=document.createElement('div');k.className='mu';
+  k.textContent=`📞 ${c.telefono}${c.correo?' · ✉️ '+c.correo:''}${c.notas?' · “'+c.notas+'”':''}`;
+  a.append(n,i,k);
+  const tg=document.createElement('span');tg.className='tag '+c.estado;tg.textContent=c.estado;b.append(tg);
+  top.append(a,b);
+  const ac=document.createElement('div');ac.className='acts';
+  [['confirmada','Confirmar'],['completada','Completar'],['cancelada','Cancelar']].forEach(([st,l])=>{
+   const x=document.createElement('button');x.className='btn s';x.textContent=l;
+   x.onclick=()=>updateDoc(doc(db,'citas',c.id),{estado:st}).catch(()=>alert('No se pudo actualizar'));ac.append(x)});
+  if(sess.rol==='admin'){const del=document.createElement('button');del.className='btn s';del.textContent='Eliminar';
+   del.onclick=()=>{if(confirm('¿Eliminar esta cita?'))deleteDoc(doc(db,'citas',c.id)).catch(()=>alert('No se pudo eliminar'))};ac.append(del)}
+  d.append(top,ac);L.append(d)});}
+$('fb').onchange=render;$('fe').onchange=render;
+
+/* ---- Administrador: crear y quitar usuarios ---- */
+function renderStaff(){const L=$('sl');L.textContent='';
+ staffList.forEach(d=>{const r=document.createElement('div');r.className='cita';r.style.margin='4px 0';
+  const t=document.createElement('span');t.textContent=d.usuario+' · '+d.rol+' · '+d.nombre;r.append(t);
+  if(d.id!==sess.uid){const x=document.createElement('button');x.className='btn s';x.textContent='Quitar acceso';
+   x.onclick=()=>{if(confirm('¿Quitar acceso a '+d.usuario+'?'))deleteDoc(doc(db,'staff',d.id)).catch(()=>alert('Error'))};r.append(x)}
+  L.append(r)})}
+$('sa').onclick=async()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').value,n=$('sn').value.trim(),m=$('sm');
+ if(!okU(u)||p.length<6||!n){msg(m,'Usuario (3-30: letras, números, . _ -), contraseña mín. 6 y nombre.','err');return}
+ try{const app2=initializeApp(firebaseConfig,'sec'+Date.now()),a2=getAuth(app2);
+  const cred=await createUserWithEmailAndPassword(a2,u+DOMINIO,p);
+  await setDoc(doc(db,'staff',cred.user.uid),{usuario:u,nombre:n,rol:$('sr').value});
+  await signOut(a2);msg(m,'Usuario creado.','ok');['su','sp','sn'].forEach(i=>$(i).value='')}
+ catch(e){msg(m,e.code==='auth/email-already-in-use'?'Ese usuario ya existe.':'No se pudo crear el usuario.','err')}};
+</script></body></html>
