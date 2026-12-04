@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barbería – Reservas</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f3ee;--card:#fff;--tx:#1d1b18;--mu:#6b655c;--ac:#b8862b;--acx:#fff;--bd:#e3ddd2;--ok:#2e7d4f;--no:#b3402f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--card:#201d18;--tx:#f1ece2;--mu:#a39a8b;--ac:#d9a441;--acx:#1a1408;--bd:#34302a;--ok:#5cc08a;--no:#e27c6b}}
+:root[data-theme="dark"]{--bg:#15130f;--card:#201d18;--tx:#f1ece2;--mu:#a39a8b;--ac:#d9a441;--acx:#1a1408;--bd:#34302a;--ok:#5cc08a;--no:#e27c6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:hidden}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--bd);background:var(--card);flex-wrap:wrap}
+h1{font:700 1.2rem Georgia,serif;margin:0}nav{display:flex;gap:6px}
+nav button,.tb button{background:none;border:1px solid var(--bd);color:var(--tx);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit}
+nav button.on,.tb button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+main{max-width:760px;margin:0 auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none;height:44px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.row>div{min-width:0}
+@media (max-width:360px){.row{grid-template-columns:minmax(0,1fr)}}
+.btn{background:var(--ac);color:var(--acx);border:0;padding:11px 18px;border-radius:10px;font:600 1rem inherit;cursor:pointer;margin-top:14px;width:100%}
+.btn:disabled{opacity:.5}
+.btn.s{width:auto;margin:0;padding:6px 10px;font-size:.8rem;background:none;color:var(--tx);border:1px solid var(--bd)}
+.mu{color:var(--mu);font-size:.9rem}.msg{padding:10px;border-radius:8px;margin-top:12px}
+.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.err{background:color-mix(in srgb,var(--no) 15%,transparent);color:var(--no)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:1.4rem}
+.cita{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}
+.tag.confirmada{color:var(--ok)}.tag.cancelada{color:var(--no)}.tag.completada{color:var(--mu)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs select{width:auto}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.rowc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.rowc input{width:auto;flex:1 1 110px}.rowc input[type=number]{flex:0 0 84px}.rowc input[type=checkbox]{flex:0 0 auto;height:auto}
+.al{background:var(--ac);color:var(--acx);padding:10px 14px;border-radius:10px;margin-bottom:12px;font-weight:600;cursor:pointer}
+.ed{border-top:1px dashed var(--bd);margin-top:10px;padding-top:6px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>✂️ Barbería Clásica</h1>
+<nav><button id="nc" class="on">Reservar</button><button id="np">Panel del personal</button></nav></header>
+<main>
+<div id="cfg" class="msg err" hidden>Falta configurar Firebase: pega tus datos en <code>firebaseConfig</code>.</div>
+
+<section id="vc">
+ <div class="card"><h2 style="margin-top:0">Reserva tu cita</h2>
+ <label>Nombre completo</label><input id="n" maxlength="80" autocomplete="name">
+ <div class="row"><div><label>Celular (9 dígitos)</label><input id="t" type="tel" inputmode="numeric" maxlength="16" placeholder="987654321" autocomplete="tel"></div>
+ <div><label>Correo (opcional)</label><input id="e" type="email" maxlength="80"></div></div>
+ <div class="row"><div><label>Servicio</label><select id="s"></select></div>
+ <div><label>Barbero</label><select id="b"></select></div></div>
+ <div class="row"><div><label>Fecha</label><input id="f" type="date"></div><div><label>Hora</label><select id="h"></select></div></div>
+ <label>Notas</label><textarea id="o" rows="2" maxlength="300"></textarea>
+ <button class="btn" id="go">Enviar reserva</button><div id="m"></div></div>
+</section>
+
+<section id="vp" hidden>
+ <div id="lock" class="card"><h2 style="margin-top:0">🔒 Acceso del personal</h2>
+ <p class="mu">Ingresa con tu usuario y contraseña.</p>
+ <div><label>Usuario</label><input id="lu" autocomplete="username" maxlength="30"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><button class="btn" id="lg">Ingresar</button><div id="lm"></div></div></div>
+
+ <div id="panel" hidden>
+  <div class="cita" style="margin-bottom:12px;align-items:center"><span class="mu" id="who"></span><button class="btn s" id="out">Salir</button></div>
+  <div id="al" class="al" hidden></div>
+  <div class="tb" id="st"><button data-t="citas" class="on">Citas</button><button data-t="cfg" class="adm">Servicios y barberos</button><button data-t="staff" class="adm">Personal</button><button data-t="rep" class="adm">Reporte Excel</button></div>
+
+  <div id="t-citas">
+   <div class="stats"><div class="stat"><b id="s1">0</b><span class="mu">Total</span></div><div class="stat"><b id="s2">0</b><span class="mu">Pend.</span></div><div class="stat"><b id="s3">0</b><span class="mu">Conf.</span></div><div class="stat"><b id="s4">0</b><span class="mu">Hoy</span></div></div>
+   <div class="tabs"><select id="fb"></select>
+   <select id="fe"><option value="">Todos los estados</option><option>pendiente</option><option>confirmada</option><option>completada</option><option>cancelada</option></select></div>
+   <div id="list"></div>
+  </div>
+
+  <div id="t-cfg" hidden>
+   <div class="card"><b>Servicios</b><div id="cs"></div>
+    <div class="rowc"><input id="ns" maxlength="40" placeholder="Nuevo servicio"><input id="np2" type="number" min="0" placeholder="S/"><button class="btn s" id="as">Agregar</button></div>
+    <button class="btn s" id="seed" hidden>Cargar servicios y barberos iniciales</button></div>
+   <div class="card"><b>Barberos</b><p class="mu" style="margin:4px 0">El nombre debe ser igual al “Nombre del barbero” del usuario en Personal.</p><div id="cb"></div>
+    <div class="rowc"><input id="nb" maxlength="30" placeholder="Nuevo barbero"><button class="btn s" id="ab">Agregar</button></div></div>
+  </div>
+
+  <div id="t-staff" hidden>
+   <div class="card"><b>Usuarios del personal</b><div id="sl" class="mu" style="margin:8px 0"></div>
+   <div class="row"><div><label>Usuario</label><input id="su" maxlength="30"></div><div><label>Contraseña (mín. 6)</label><input id="sp" type="password"></div></div>
+   <div class="row"><div><label>Nombre del barbero</label><input id="sn" maxlength="30" placeholder="Carlos"></div><div><label>Rol</label><select id="sr"><option value="barbero">Barbero</option><option value="admin">Administrador</option></select></div></div>
+   <div class="row"><div><label>Celular WhatsApp</label><input id="sc" type="tel" maxlength="16" placeholder="987654321"></div><div><label>Apikey CallMeBot</label><input id="sk" maxlength="30"></div></div>
+   <label>Telegram chat id (opcional)</label><input id="sg" maxlength="20">
+   <button class="btn" id="sa">Agregar usuario</button><button class="btn s" id="sx" hidden style="margin-top:8px">Cancelar edición</button><div id="sm"></div></div>
+  </div>
+
+  <div id="t-rep" hidden>
+   <div class="card"><b>Reporte diario</b>
+    <label>Día</label><input id="rd" type="date">
+    <label style="display:flex;gap:8px;align-items:center"><input id="ri" type="checkbox" style="width:auto;height:auto">Incluir también citas “confirmadas”</label>
+    <p class="mu">Por defecto solo cuenta citas <b>completadas</b>, con el servicio y precio realizados.</p>
+    <button class="btn" id="rx">Descargar Excel</button></div>
+  </div>
+ </div>
+</section>
+</main>
+<datalist id="dls"></datalist>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyC3pgRv-2MRaZKrGva6vZBCpgCJHc3mKUI",
+  authDomain:"barber-cfd79.firebaseapp.com",
+  projectId:"barber-cfd79",
+  storageBucket:"barber-cfd79.firebasestorage.app",
+  messagingSenderId:"832855037625",
+  appId:"1:832855037625:web:2a72bd10f92e1942782d68"
+};
+const DOMINIO="@barberia.app", HI=9, HF=20; // horario: 09:00 a 20:00 cada 30 min
+const DEF_S=[["Corte clásico",25],["Corte + barba",40],["Barba",20],["Corte niño",18]],DEF_B=["Carlos","Luis","Miguel"];
+
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(t,f)=>{const b=el('button','btn s',t);b.onclick=f;return b};
+const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fd=f=>f.slice(8)+'/'+f.slice(5,7);
+const kid=(b,f,h)=>`${b}_${f}_${h.replace(':','')}`;
+const normTel=x=>{let d=x.replace(/\D/g,'');if(/^9\d{8}$/.test(d))d='51'+d;return /^519\d{8}$/.test(d)?d:null};
+const msg=(e,t,c)=>{e.className='msg '+c;e.textContent=t};
+const okU=u=>/^[a-z0-9_.-]{3,30}$/.test(u);
+const configurado=!firebaseConfig.apiKey.startsWith("PEGA");
+$('cfg').hidden=configurado;$('f').min=hoy();$('rd').value=hoy();
+let app,auth,db,sess=null,citas=[],staffList=[],servicios=[],barberos=[],ocup=[],unC=null,unS=null,unO=null,primera=true,nuevas=0,editId=null,editCita=null;
+if(configurado){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app)}
+
+const sv=()=>(servicios.length?servicios.filter(x=>x.activo!==false):DEF_S.map(([nombre,precio])=>({nombre,precio}))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+const bs=()=>(barberos.length?barberos.filter(x=>x.activo!==false).map(x=>x.nombre):DEF_B).sort();
+const pre=c=>Number(c.precioFinal??c.precio??0), real=c=>c.servicioReal||c.servicio;
+
+/* ---------- Vistas ---------- */
+function view(){const p=location.hash==='#panel';
+ $('vc').hidden=p;$('vp').hidden=!p;$('nc').classList.toggle('on',!p);$('np').classList.toggle('on',p);
+ $('lock').hidden=!!sess;$('panel').hidden=!sess}
+$('nc').onclick=()=>{location.hash='cliente'};$('np').onclick=()=>{location.hash='panel'};
+addEventListener('hashchange',view);view();
+function showT(t){['citas','cfg','staff','rep'].forEach(x=>$('t-'+x).hidden=x!==t);
+ document.querySelectorAll('#st button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>showT(b.dataset.t));
+
+/* ---------- Formulario de reservas ---------- */
+function fillForm(){const s=$('s'),b=$('b'),vs=s.value,vb=b.value;
+ s.innerHTML='';sv().forEach(x=>{const o=new Option(`${x.nombre} – S/ ${x.precio}`,x.nombre);o.dataset.p=x.precio;s.add(o)});
+ b.innerHTML='';['Cualquiera',...bs()].forEach(x=>b.add(new Option(x,x)));
+ if(vs)s.value=vs;if(vb)b.value=vb;
+ const fb=$('fb'),v=fb.value;fb.innerHTML='<option value="">Todos los barberos</option>';['Cualquiera',...bs()].forEach(x=>fb.add(new Option(x,x)));fb.value=v;
+ $('dls').innerHTML='';sv().forEach(x=>$('dls').append(new Option(x.nombre,x.nombre)));
+ horas()}
+function horas(){const h=$('h'),v=h.value,f=$('f').value,b=$('b').value,act=bs(),n=new Date();
+ h.innerHTML='';h.add(new Option('Elige una hora',''));
+ for(let m=HI*60;m<=HF*60;m+=30){const t=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const has=x=>ocup.some(o=>o.barbero===x&&o.hora===t);
+  let busy=b==='Cualquiera'?(has('Cualquiera')||(act.length>0&&act.every(has))):has(b);
+  if(f===hoy()&&m<=n.getHours()*60+n.getMinutes())busy=true;
+  const o=new Option(t+(busy?' (ocupada)':''),t);o.disabled=busy;h.add(o)}
+ const ok=[...h.options].find(o=>o.value===v&&!o.disabled);h.value=ok?v:''}
+function subO(){if(unO){unO();unO=null}ocup=[];horas();const f=$('f').value;if(!configurado||!f)return;
+ unO=onSnapshot(query(collection(db,'ocupados'),where('fecha','==',f)),s=>{ocup=s.docs.map(d=>d.data());horas()},()=>{})}
+$('f').onchange=subO;$('b').onchange=horas;
+if(configurado){
+ onSnapshot(collection(db,'servicios'),s=>{servicios=s.docs.map(d=>({id:d.id,...d.data()}));fillForm();if(sess)renderCfg()},()=>{});
+ onSnapshot(collection(db,'barberos'),s=>{barberos=s.docs.map(d=>({id:d.id,...d.data()}));fillForm();if(sess)renderCfg()},()=>{});
+}
+fillForm();
+
+$('go').onclick=async()=>{const m=$('m'),sel=$('s').selectedOptions[0],tel=normTel($('t').value);
+ const d={nombre:$('n').value.trim(),telefono:tel||'',correo:$('e').value.trim(),servicio:$('s').value,precio:Number(sel?.dataset.p||0),
+  barbero:$('b').value,fecha:$('f').value,hora:$('h').value,notas:$('o').value.trim(),estado:'pendiente',creado:Date.now(),notificado:false};
+ if(!d.nombre||!d.fecha||!d.hora){msg(m,'Completa nombre, fecha y hora.','err');return}
+ if(!tel){msg(m,'Escribe un celular válido de 9 dígitos (empieza con 9).','err');return}
+ if(d.fecha<hoy()){msg(m,'Elige una fecha de hoy en adelante.','err');return}
+ if(!configurado){msg(m,'Falta configurar Firebase.','err');return}
+ $('go').disabled=true;
+ try{const b=writeBatch(db);
+  b.set(doc(collection(db,'citas')),d);
+  b.set(doc(db,'ocupados',kid(d.barbero,d.fecha,d.hora)),{barbero:d.barbero,fecha:d.fecha,hora:d.hora});
+  await b.commit();
+  msg(m,`✅ ¡Reserva enviada! ${d.servicio} (S/ ${d.precio}) el ${fd(d.fecha)} a las ${d.hora}${d.barbero!=='Cualquiera'?' con '+d.barbero:''}. Te confirmaremos por WhatsApp al +${tel}.`,'ok');
+  ['n','t','e','o'].forEach(i=>$(i).value='');$('h').value=''}
+ catch(e){msg(m,e.code==='permission-denied'?'Esa hora acaba de ser tomada. Elige otra.':'No se pudo enviar. Inténtalo de nuevo.','err')}
+ $('go').disabled=false};
+
+/* ---------- Login ---------- */
+$('lg').onclick=async()=>{const u=$('lu').value.trim().toLowerCase(),p=$('lp').value,m=$('lm');
+ if(!configurado){msg(m,'Falta configurar Firebase.','err');return}
+ if(!u||!p){msg(m,'Escribe usuario y contraseña.','err');return}
+ try{await signInWithEmailAndPassword(auth,u+DOMINIO,p);$('lp').value='';m.className='';m.textContent=''}
+ catch(e){msg(m,'Usuario o contraseña incorrectos.','err')}};
+$('out').onclick=()=>signOut(auth);
+
+if(configurado)onAuthStateChanged(auth,async user=>{
+ if(unC){unC();unC=null}if(unS){unS();unS=null}
+ if(!user){sess=null;citas=[];view();return}
+ try{const sn=await getDoc(doc(db,'staff',user.uid));
+  if(!sn.exists()){await signOut(auth);msg($('lm'),'Esta cuenta no tiene permiso de personal.','err');return}
+  const x=sn.data(),us=x.usuario||(user.email||'').split('@')[0];
+  sess={uid:user.uid,...x,usuario:us,nombre:x.nombre||us};
+  if(!x.usuario||!x.nombre)setDoc(doc(db,'staff',user.uid),{usuario:us,nombre:sess.nombre},{merge:true}).catch(()=>{});
+ }catch(e){await signOut(auth);msg($('lm'),'No se pudo verificar el acceso.','err');return}
+ const adm=sess.rol==='admin';
+ $('who').textContent='Sesión: '+sess.usuario+' ('+sess.rol+')';
+ document.querySelectorAll('.adm').forEach(b=>b.hidden=!adm);showT('citas');view();
+ primera=true;nuevas=0;alerta();
+ const q=adm?collection(db,'citas'):query(collection(db,'citas'),where('barbero','in',[sess.nombre,'Cualquiera']));
+ unC=onSnapshot(q,s=>{
+  if(!primera)s.docChanges().forEach(ch=>{if(ch.type==='added'){nuevas++;beep()}});
+  primera=false;alerta();
+  citas=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.creado-a.creado);render()},
+  ()=>{$('list').textContent='Sin acceso a las citas.'});
+ if(adm)unS=onSnapshot(collection(db,'staff'),s=>{staffList=s.docs.map(d=>({id:d.id,...d.data()}));renderStaff()});
+ renderCfg();
+});
+
+/* ---------- Aviso con sonido ---------- */
+let ac;const ctx=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}};
+document.addEventListener('click',ctx);
+function beep(){ctx();try{[880,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.2;
+ o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)});
+ navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+function alerta(){const a=$('al');a.hidden=!nuevas;a.textContent=`🔔 ${nuevas} reserva${nuevas>1?'s':''} nueva${nuevas>1?'s':''} (toca para limpiar)`;
+ document.title=(nuevas?`(${nuevas}) `:'')+'Barbería – Reservas'}
+$('al').onclick=()=>{nuevas=0;alerta()};
+
+/* ---------- Citas ---------- */
+function wa(c){const p=c.telefono.replace(/\D/g,''),t=/^9\d{8}$/.test(p)?'51'+p:p,con=c.barbero&&c.barbero!=='Cualquiera'?' con '+c.barbero:'';
+ return `https://wa.me/${t}?text=`+encodeURIComponent(`Hola ${c.nombre.split(' ')[0]}, tu cita del ${fd(c.fecha)} a las ${c.hora}${con} (${real(c)}, S/ ${pre(c)}) está confirmada ✂️`)}
+const libera=c=>deleteDoc(doc(db,'ocupados',kid(c.barbero,c.fecha,c.hora))).catch(()=>{});
+
+function editForm(c){const f=el('div','ed'),ba=['Cualquiera',...bs()];if(!ba.includes(c.barbero))ba.push(c.barbero);
+ const sb=el('select');ba.forEach(x=>sb.add(new Option(x,x)));sb.value=c.barbero;
+ const si=el('input');si.setAttribute('list','dls');si.value=real(c);si.placeholder='Servicio realizado';
+ const pi=el('input');pi.type='number';pi.min=0;pi.value=pre(c);
+ si.oninput=()=>{const x=sv().find(s=>s.nombre===si.value);if(x)pi.value=x.precio};
+ const l=(t,i)=>{const w=el('div');w.append(el('label',null,t),i);return w};
+ const r=el('div','row');r.append(l('Barbero',sb),l('Precio final (S/)',pi));
+ const a=el('div','acts');
+ a.append(btn('Guardar',async()=>{const b=writeBatch(db),up={servicioReal:si.value.trim()||c.servicio,precioFinal:Number(pi.value)||0};
+  if(sb.value!==c.barbero){up.barbero=sb.value;b.delete(doc(db,'ocupados',kid(c.barbero,c.fecha,c.hora)));
+   b.set(doc(db,'ocupados',kid(sb.value,c.fecha,c.hora)),{barbero:sb.value,fecha:c.fecha,hora:c.hora})}
+  b.update(doc(db,'citas',c.id),up);
+  try{await b.commit();editCita=null;render()}catch(e){alert('No se pudo guardar')}}),
+  btn('Cerrar',()=>{editCita=null;render()}));
+ f.append(l('Servicio realizado',si),r,a);return f}
+
+function render(){
+ const fb=$('fb').value,fe=$('fe').value;
+ $('s1').textContent=citas.length;$('s2').textContent=citas.filter(c=>c.estado==='pendiente').length;
+ $('s3').textContent=citas.filter(c=>c.estado==='confirmada').length;$('s4').textContent=citas.filter(c=>c.fecha===hoy()).length;
+ const L=$('list');L.textContent='';
+ const rows=citas.filter(c=>(!fb||c.barbero===fb)&&(!fe||c.estado===fe));
+ if(!rows.length){L.append(el('p','mu','No hay citas.'));return}
+ rows.forEach(c=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),b=el('div');
+  a.append(el('b',null,c.nombre),el('div','mu',`${fd(c.fecha)} · ${c.hora} · ${c.servicio} (S/ ${c.precio??'-'}) · Barbero: ${c.barbero}`));
+  if(c.servicioReal||c.precioFinal!=null)a.append(el('div','mu',`✔ Realizado: ${real(c)} · S/ ${pre(c)}`));
+  a.append(el('div','mu',`📞 ${c.telefono}${c.correo?' · ✉️ '+c.correo:''}${c.notas?' · “'+c.notas+'”':''}`));
+  b.append(el('span','tag '+c.estado,c.estado));top.append(a,b);
+  const ac=el('div','acts');
+  [['confirmada','Confirmar'],['completada','Completar'],['cancelada','Cancelar']].forEach(([st,l])=>{
+   ac.append(btn(l,()=>{if(st==='confirmada')window.open(wa(c),'_blank','noopener');
+    updateDoc(doc(db,'citas',c.id),{estado:st}).then(()=>{if(st==='cancelada')libera(c)}).catch(()=>alert('No se pudo actualizar'))}))});
+  if(sess.rol==='admin'){ac.append(btn('Editar',()=>{editCita=editCita===c.id?null:c.id;render()}));
+   ac.append(btn('Eliminar',()=>{if(confirm('¿Eliminar esta cita?'))deleteDoc(doc(db,'citas',c.id)).then(()=>libera(c)).catch(()=>alert('No se pudo eliminar'))}))}
+  d.append(top,ac);if(editCita===c.id)d.append(editForm(c));L.append(d)})}
+$('fb').onchange=render;$('fe').onchange=render;
+
+/* ---------- Servicios y barberos ---------- */
+function renderCfg(){if(!sess||sess.rol!=='admin')return;
+ const S=$('cs'),B=$('cb');S.textContent='';B.textContent='';
+ [...servicios].sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach(x=>{const r=el('div','rowc'),n=el('input'),p=el('input'),a=el('input');
+  n.value=x.nombre;p.type='number';p.min=0;p.value=x.precio;a.type='checkbox';a.checked=x.activo!==false;
+  r.append(n,p,a,el('span','mu','Activo'),btn('Guardar',()=>updateDoc(doc(db,'servicios',x.id),{nombre:n.value.trim(),precio:Number(p.value)||0,activo:a.checked}).catch(()=>alert('Error'))),
+   btn('✕',()=>{if(confirm('¿Borrar '+x.nombre+'?'))deleteDoc(doc(db,'servicios',x.id))}));S.append(r)});
+ [...barberos].sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach(x=>{const r=el('div','rowc'),n=el('input'),a=el('input');
+  n.value=x.nombre;a.type='checkbox';a.checked=x.activo!==false;
+  r.append(n,a,el('span','mu','Activo'),btn('Guardar',()=>updateDoc(doc(db,'barberos',x.id),{nombre:n.value.trim(),activo:a.checked}).catch(()=>alert('Error'))),
+   btn('✕',()=>{if(confirm('¿Borrar '+x.nombre+'?'))deleteDoc(doc(db,'barberos',x.id))}));B.append(r)});
+ $('seed').hidden=servicios.length>0||barberos.length>0}
+$('as').onclick=()=>{const n=$('ns').value.trim();if(!n)return;addDoc(collection(db,'servicios'),{nombre:n,precio:Number($('np2').value)||0,activo:true}).then(()=>{$('ns').value='';$('np2').value=''}).catch(()=>alert('Error'))};
+$('ab').onclick=()=>{const n=$('nb').value.trim();if(!n)return;addDoc(collection(db,'barberos'),{nombre:n,activo:true}).then(()=>$('nb').value='').catch(()=>alert('Error'))};
+$('seed').onclick=async()=>{try{for(const [nombre,precio] of DEF_S)await addDoc(collection(db,'servicios'),{nombre,precio,activo:true});
+ for(const nombre of DEF_B)await addDoc(collection(db,'barberos'),{nombre,activo:true})}catch(e){alert('Error')}};
+
+/* ---------- Personal ---------- */
+function renderStaff(){const L=$('sl');L.textContent='';
+ staffList.forEach(d=>{const r=el('div','rowc');
+  r.append(el('span',null,`${d.usuario||'(sin usuario)'} · ${d.rol} · ${d.nombre||'-'}${d.celular?' · 📱':''}${d.apikey?' ✔':''}`),
+   btn('Editar',()=>{editId=d.id;$('su').value=d.usuario||'';$('su').disabled=true;$('sp').disabled=true;$('sn').value=d.nombre||'';$('sr').value=d.rol||'barbero';
+    $('sc').value=d.celular||'';$('sk').value=d.apikey||'';$('sg').value=d.telegram||'';$('sa').textContent='Guardar cambios';$('sx').hidden=false}));
+  if(d.id!==sess.uid)r.append(btn('Quitar acceso',()=>{if(confirm('¿Quitar acceso a '+(d.usuario||d.id)+'?'))deleteDoc(doc(db,'staff',d.id)).catch(()=>alert('Error'))}));
+  L.append(r)})}
+function resetStaff(){editId=null;['su','sp','sn','sc','sk','sg'].forEach(i=>$(i).value='');$('su').disabled=false;$('sp').disabled=false;$('sa').textContent='Agregar usuario';$('sx').hidden=true}
+$('sx').onclick=resetStaff;
+$('sa').onclick=async()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').value,n=$('sn').value.trim(),m=$('sm');
+ const cel=$('sc').value.trim()?normTel($('sc').value):'';
+ if(cel===null){msg(m,'Celular inválido (9 dígitos).','err');return}
+ const extra={nombre:n,rol:$('sr').value,celular:cel,apikey:$('sk').value.trim(),telegram:$('sg').value.trim()};
+ if(editId){if(!n){msg(m,'Falta el nombre.','err');return}
+  try{await updateDoc(doc(db,'staff',editId),extra);msg(m,'Cambios guardados.','ok');resetStaff()}catch(e){msg(m,'No se pudo guardar.','err')}return}
+ if(!okU(u)||p.length<6||!n){msg(m,'Usuario (3-30: letras, números, . _ -), contraseña mín. 6 y nombre.','err');return}
+ try{const app2=initializeApp(firebaseConfig,'sec'+Date.now()),a2=getAuth(app2);
+  const cred=await createUserWithEmailAndPassword(a2,u+DOMINIO,p);
+  await setDoc(doc(db,'staff',cred.user.uid),{usuario:u,...extra});
+  await signOut(a2);msg(m,'Usuario creado.','ok');resetStaff()}
+ catch(e){msg(m,e.code==='auth/email-already-in-use'?'Ese usuario ya existe.':'No se pudo crear el usuario.','err')}};
+
+/* ---------- Reporte Excel ---------- */
+$('rx').onclick=()=>{const f=$('rd').value;if(!f)return alert('Elige un día');
+ const est=$('ri').checked?['completada','confirmada']:['completada'];
+ const rows=citas.filter(c=>c.fecha===f&&est.includes(c.estado));
+ if(!rows.length)return alert('No hay citas para ese día con esos estados.');
+ const by={};rows.forEach(c=>(by[c.barbero]=by[c.barbero]||[]).push(c));
+ const res=[['Barbero','Clientes','Monto (S/)']],det=[['Barbero','Servicio realizado','Cantidad','Monto (S/)']],hojas=[];let tc=0,tm=0;
+ Object.keys(by).sort().forEach(b=>{const L=by[b].sort((x,y)=>x.hora.localeCompare(y.hora)),m=L.reduce((s,c)=>s+pre(c),0),sx={};
+  res.push([b,L.length,m]);tc+=L.length;tm+=m;
+  L.forEach(c=>{const k=real(c);sx[k]=sx[k]||[0,0];sx[k][0]++;sx[k][1]+=pre(c)});
+  Object.entries(sx).forEach(([k,v])=>det.push([b,k,v[0],v[1]]));
+  hojas.push([b.replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Barbero',[['Hora','Cliente','Teléfono','Solicitado','Realizado','Precio final (S/)','Estado'],
+   ...L.map(c=>[c.hora,c.nombre,c.telefono,c.servicio,real(c),pre(c),c.estado]),[],['','','','','TOTAL',m]]])});
+ res.push(['TOTAL',tc,tm]);
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Reporte del '+fd(f)+'/'+f.slice(0,4)],[],...res,[],...det]),'Resumen');
+ hojas.forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n));
+ XLSX.writeFile(wb,`Reporte_${f}.xlsx`)};
+</script></body></html>
