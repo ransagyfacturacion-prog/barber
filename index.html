@@ -63,13 +63,24 @@ input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none
  <div id="panel" hidden>
   <div class="cita" style="margin-bottom:12px;align-items:center"><span class="mu" id="who"></span><button class="btn s" id="out">Salir</button></div>
   <div id="al" class="al" hidden></div>
-  <div class="tb" id="st"><button data-t="citas" class="on">Citas</button><button data-t="cfg" class="adm">Servicios y barberos</button><button data-t="staff" class="adm">Personal</button><button data-t="rep" class="adm">Reporte Excel</button></div>
+  <div class="tb" id="st"><button data-t="citas" class="on">Citas</button><button data-t="cli">Clientes</button><button data-t="cfg" class="adm">Servicios y barberos</button><button data-t="staff" class="adm">Personal</button><button data-t="rep" class="adm">Reporte Excel</button></div>
 
   <div id="t-citas">
+   <button class="btn adm" id="wk" style="margin:0 0 12px">➕ Atender cliente en el local</button>
+   <div id="wf" class="card" hidden><b>Cliente en el local (sin cita)</b>
+    <div class="row"><div><label>Celular (opcional)</label><input id="wt" type="tel" inputmode="numeric" maxlength="16" placeholder="987654321"></div><div><label>Nombre</label><input id="wn" maxlength="80"></div></div>
+    <div class="row"><div><label>Servicio</label><select id="ws"></select></div><div><label>Precio (S/)</label><input id="wp" type="number" min="0"></div></div>
+    <label>Barbero</label><select id="wb"></select>
+    <label>Notas</label><input id="wo" maxlength="300">
+    <button class="btn" id="wg">Guardar atención</button><div id="wm"></div></div>
    <div class="stats"><div class="stat"><b id="s1">0</b><span class="mu">Total</span></div><div class="stat"><b id="s2">0</b><span class="mu">Pend.</span></div><div class="stat"><b id="s3">0</b><span class="mu">Conf.</span></div><div class="stat"><b id="s4">0</b><span class="mu">Hoy</span></div></div>
    <div class="tabs"><select id="fb"></select>
    <select id="fe"><option value="">Todos los estados</option><option>pendiente</option><option>confirmada</option><option>completada</option><option>cancelada</option></select></div>
    <div id="list"></div>
+  </div>
+
+  <div id="t-cli" hidden>
+   <input id="kq" placeholder="Buscar por nombre o celular" style="margin-bottom:12px"><div id="kl"></div>
   </div>
 
   <div id="t-cfg" hidden>
@@ -128,7 +139,7 @@ const msg=(e,t,c)=>{e.className='msg '+c;e.textContent=t};
 const okU=u=>/^[a-z0-9_.-]{3,30}$/.test(u);
 const configurado=!firebaseConfig.apiKey.startsWith("PEGA");
 $('cfg').hidden=configurado;$('f').min=hoy();$('rd').value=hoy();
-let app,auth,db,sess=null,citas=[],staffList=[],servicios=[],barberos=[],ocup=[],unC=null,unS=null,unO=null,primera=true,nuevas=0,editId=null,editCita=null;
+let app,auth,db,sess=null,citas=[],staffList=[],servicios=[],barberos=[],ocup=[],unC=null,unS=null,unO=null,unK=null,clientes=[],primera=true,nuevas=0,editId=null,editCita=null;
 if(configurado){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app)}
 
 const sv=()=>(servicios.length?servicios.filter(x=>x.activo!==false):DEF_S.map(([nombre,precio])=>({nombre,precio}))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
@@ -141,7 +152,7 @@ function view(){const p=location.hash==='#panel';
  $('lock').hidden=!!sess;$('panel').hidden=!sess}
 $('nc').onclick=()=>{location.hash='cliente'};$('np').onclick=()=>{location.hash='panel'};
 addEventListener('hashchange',view);view();
-function showT(t){['citas','cfg','staff','rep'].forEach(x=>$('t-'+x).hidden=x!==t);
+function showT(t){['citas','cli','cfg','staff','rep'].forEach(x=>$('t-'+x).hidden=x!==t);
  document.querySelectorAll('#st button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>showT(b.dataset.t));
 
@@ -152,7 +163,11 @@ function fillForm(){const s=$('s'),b=$('b'),vs=s.value,vb=b.value;
  if(vs)s.value=vs;if(vb)b.value=vb;
  const fb=$('fb'),v=fb.value;fb.innerHTML='<option value="">Todos los barberos</option>';['Cualquiera',...bs()].forEach(x=>fb.add(new Option(x,x)));fb.value=v;
  $('dls').innerHTML='';sv().forEach(x=>$('dls').append(new Option(x.nombre,x.nombre)));
+ const w=$('ws'),vw=w.value;w.innerHTML='';sv().forEach(x=>{const o=new Option(`${x.nombre} – S/ ${x.precio}`,x.nombre);o.dataset.p=x.precio;w.add(o)});if(vw)w.value=vw;
+ const wb=$('wb'),vb2=wb.value;wb.innerHTML='';bs().forEach(x=>wb.add(new Option(x,x)));if(vb2)wb.value=vb2;
+ if(!$('wp').value)wpre();
  horas()}
+function wpre(){const o=$('ws').selectedOptions[0];$('wp').value=o?o.dataset.p:''}
 function horas(){const h=$('h'),v=h.value,f=$('f').value,b=$('b').value,act=bs(),n=new Date();
  h.innerHTML='';h.add(new Option('Elige una hora',''));
  for(let m=HI*60;m<=HF*60;m+=30){const t=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -196,7 +211,7 @@ $('lg').onclick=async()=>{const u=$('lu').value.trim().toLowerCase(),p=$('lp').v
 $('out').onclick=()=>signOut(auth);
 
 if(configurado)onAuthStateChanged(auth,async user=>{
- if(unC){unC();unC=null}if(unS){unS();unS=null}
+ if(unC){unC();unC=null}if(unS){unS();unS=null}if(unK){unK();unK=null}
  if(!user){sess=null;citas=[];view();return}
  try{const sn=await getDoc(doc(db,'staff',user.uid));
   if(!sn.exists()){await signOut(auth);msg($('lm'),'Esta cuenta no tiene permiso de personal.','err');return}
@@ -210,11 +225,12 @@ if(configurado)onAuthStateChanged(auth,async user=>{
  primera=true;nuevas=0;alerta();
  const q=adm?collection(db,'citas'):query(collection(db,'citas'),where('barbero','in',[sess.nombre,'Cualquiera']));
  unC=onSnapshot(q,s=>{
-  if(!primera)s.docChanges().forEach(ch=>{if(ch.type==='added'){nuevas++;beep()}});
+  if(!primera)s.docChanges().forEach(ch=>{if(ch.type==='added'&&ch.doc.data().origen!=='local'){nuevas++;beep()}});
   primera=false;alerta();
   citas=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.creado-a.creado);render()},
   ()=>{$('list').textContent='Sin acceso a las citas.'});
  if(adm)unS=onSnapshot(collection(db,'staff'),s=>{staffList=s.docs.map(d=>({id:d.id,...d.data()}));renderStaff()});
+ unK=onSnapshot(collection(db,'clientes'),s=>{clientes=s.docs.map(d=>({id:d.id,...d.data()}));renderCli()},()=>{});
  renderCfg();
 });
 
@@ -257,18 +273,42 @@ function render(){
  const rows=citas.filter(c=>(!fb||c.barbero===fb)&&(!fe||c.estado===fe));
  if(!rows.length){L.append(el('p','mu','No hay citas.'));return}
  rows.forEach(c=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),b=el('div');
-  a.append(el('b',null,c.nombre),el('div','mu',`${fd(c.fecha)} · ${c.hora} · ${c.servicio} (S/ ${c.precio??'-'}) · Barbero: ${c.barbero}`));
+  a.append(el('b',null,c.nombre),el('div','mu',`${fd(c.fecha)} · ${c.hora} · ${c.servicio} (S/ ${c.precio??'-'}) · Barbero: ${c.barbero}${c.origen==='local'?' · 🏪 Local':''}`));
   if(c.servicioReal||c.precioFinal!=null)a.append(el('div','mu',`✔ Realizado: ${real(c)} · S/ ${pre(c)}`));
   a.append(el('div','mu',`📞 ${c.telefono}${c.correo?' · ✉️ '+c.correo:''}${c.notas?' · “'+c.notas+'”':''}`));
   b.append(el('span','tag '+c.estado,c.estado));top.append(a,b);
   const ac=el('div','acts');
   [['confirmada','Confirmar'],['completada','Completar'],['cancelada','Cancelar']].forEach(([st,l])=>{
-   ac.append(btn(l,()=>{if(st==='confirmada')window.open(wa(c),'_blank','noopener');
+   ac.append(btn(l,()=>{if(st==='confirmada'){window.open(wa(c),'_blank','noopener');if(c.telefono)setDoc(doc(db,'clientes',c.telefono),{nombre:c.nombre,telefono:c.telefono,correo:c.correo||'',ultima:c.fecha},{merge:true}).catch(()=>{})}
     updateDoc(doc(db,'citas',c.id),{estado:st}).then(()=>{if(st==='cancelada')libera(c)}).catch(()=>alert('No se pudo actualizar'))}))});
   if(sess.rol==='admin'){ac.append(btn('Editar',()=>{editCita=editCita===c.id?null:c.id;render()}));
    ac.append(btn('Eliminar',()=>{if(confirm('¿Eliminar esta cita?'))deleteDoc(doc(db,'citas',c.id)).then(()=>libera(c)).catch(()=>alert('No se pudo eliminar'))}))}
   d.append(top,ac);if(editCita===c.id)d.append(editForm(c));L.append(d)})}
 $('fb').onchange=render;$('fe').onchange=render;
+
+/* ---------- Atención en el local y clientes ---------- */
+$('wk').onclick=()=>{if(sess.rol==='admin')$('wf').hidden=!$('wf').hidden};
+$('ws').onchange=wpre;
+$('wt').oninput=()=>{const t=normTel($('wt').value),k=t&&clientes.find(x=>x.id===t);if(k&&!$('wn').value)$('wn').value=k.nombre};
+$('wg').onclick=async()=>{if(!sess||sess.rol!=='admin')return;const n=$('wn').value.trim(),t=$('wt').value.trim()?normTel($('wt').value):'',m=$('wm');
+ if(!n){msg(m,'Escribe el nombre.','err');return}
+ if(t===null){msg(m,'Celular inválido (9 dígitos) o déjalo vacío.','err');return}
+ const d=new Date(),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),precio=Number($('wp').value)||0;
+ const c={nombre:n,telefono:t,correo:'',servicio:$('ws').value,precio,precioFinal:precio,barbero:$('wb').value,
+  fecha:hoy(),hora:h,notas:$('wo').value.trim(),estado:'completada',origen:'local',creado:Date.now(),notificado:true};
+ try{await addDoc(collection(db,'citas'),c);
+  if(t)await setDoc(doc(db,'clientes',t),{nombre:n,telefono:t,ultima:c.fecha},{merge:true});
+  msg(m,'Atención registrada ✅','ok');['wt','wn','wo'].forEach(i=>$(i).value='')}
+ catch(e){msg(m,'No se pudo guardar.','err')}};
+function renderCli(){const L=$('kl');L.textContent='';const q=$('kq').value.trim().toLowerCase();
+ const r=clientes.filter(k=>!q||(k.nombre||'').toLowerCase().includes(q)||(k.telefono||'').includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+ if(!r.length){L.append(el('p','mu','No hay clientes.'));return}
+ r.forEach(k=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),ac=el('div','acts');
+  a.append(el('b',null,k.nombre||'-'),el('div','mu','📞 +'+k.telefono+(k.ultima?' · última visita '+fd(k.ultima):'')));
+  if(sess.rol==='admin')ac.append(btn('Atender',()=>{showT('citas');$('wf').hidden=false;$('wt').value=k.telefono;$('wn').value=k.nombre}));
+  ac.append(btn('Invitar a reservar',()=>window.open(`https://wa.me/${k.telefono}?text=`+encodeURIComponent(`Hola ${(k.nombre||'').split(' ')[0]}, gracias por visitarnos ✂️ Reserva tu próxima cita aquí: ${location.href.split('#')[0]}`),'_blank','noopener')));
+  top.append(a,ac);d.append(top);L.append(d)})}
+$('kq').oninput=renderCli;
 
 /* ---------- Servicios y barberos ---------- */
 function renderCfg(){if(!sess||sess.rol!=='admin')return;
