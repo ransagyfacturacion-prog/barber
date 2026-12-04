@@ -97,8 +97,7 @@ h3{margin:16px 0 8px;font-size:1rem}
    <div class="card"><b>Usuarios del personal</b><div id="sl" class="mu" style="margin:8px 0"></div>
    <div class="row"><div><label>Usuario</label><input id="su" maxlength="30"></div><div><label>Contraseña (mín. 6)</label><input id="sp" type="password"></div></div>
    <div class="row"><div><label>Nombre del barbero</label><input id="sn" maxlength="30" placeholder="Carlos"></div><div><label>Rol</label><select id="sr"><option value="barbero">Barbero</option><option value="admin">Administrador</option></select></div></div>
-   <div class="row"><div><label>Celular WhatsApp</label><input id="sc" type="tel" maxlength="16" placeholder="987654321"></div><div><label>Apikey CallMeBot</label><input id="sk" maxlength="30"></div></div>
-   <label>Telegram chat id (opcional)</label><input id="sg" maxlength="20">
+   <label>Telegram chat id (para recibir avisos de reservas)</label><input id="sg" maxlength="20" inputmode="numeric">
    <button class="btn" id="sa">Agregar usuario</button><button class="btn s" id="sx" hidden style="margin-top:8px">Cancelar edición</button><div id="sm"></div></div>
   </div>
 
@@ -239,9 +238,10 @@ if(configurado)onAuthStateChanged(auth,async user=>{
 /* ---------- Aviso con sonido ---------- */
 let ac;const ctx=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}};
 document.addEventListener('click',ctx);
-function beep(){ctx();try{[880,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.2;
- o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)});
- navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+const BEEP_VECES=4; // cuántas veces se repite el "ding-dong" (cada una dura ~1 segundo)
+function beep(){ctx();try{for(let k=0;k<BEEP_VECES*2;k++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*.5;
+ o.frequency.value=k%2?1175:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.start(t);o.stop(t+.45)}
+ navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}}
 function alerta(){const a=$('al');a.hidden=!nuevas;a.textContent=`🔔 ${nuevas} reserva${nuevas>1?'s':''} nueva${nuevas>1?'s':''} (toca para limpiar)`;
  document.title=(nuevas?`(${nuevas}) `:'')+'Pelukeate Barber – Reservas'}
 $('al').onclick=()=>{nuevas=0;alerta()};
@@ -340,17 +340,15 @@ $('seed').onclick=async()=>{try{for(const [nombre,precio] of DEF_S)await addDoc(
 /* ---------- Personal ---------- */
 function renderStaff(){const L=$('sl');L.textContent='';
  staffList.forEach(d=>{const r=el('div','rowc');
-  r.append(el('span',null,`${d.usuario||'(sin usuario)'} · ${d.rol} · ${d.nombre||'-'}${d.celular?' · 📱':''}${d.apikey?' ✔':''}`),
+  r.append(el('span',null,`${d.usuario||'(sin usuario)'} · ${d.rol} · ${d.nombre||'-'}${d.telegram?' · ✈️ Telegram':''}`),
    btn('Editar',()=>{editId=d.id;$('su').value=d.usuario||'';$('su').disabled=true;$('sp').disabled=true;$('sn').value=d.nombre||'';$('sr').value=d.rol||'barbero';
-    $('sc').value=d.celular||'';$('sk').value=d.apikey||'';$('sg').value=d.telegram||'';$('sa').textContent='Guardar cambios';$('sx').hidden=false}));
+    $('sg').value=d.telegram||'';$('sa').textContent='Guardar cambios';$('sx').hidden=false}));
   if(d.id!==sess.uid)r.append(btn('Quitar acceso',()=>{if(confirm('¿Quitar acceso a '+(d.usuario||d.id)+'?'))deleteDoc(doc(db,'staff',d.id)).catch(()=>alert('Error'))}));
   L.append(r)})}
-function resetStaff(){editId=null;['su','sp','sn','sc','sk','sg'].forEach(i=>$(i).value='');$('su').disabled=false;$('sp').disabled=false;$('sa').textContent='Agregar usuario';$('sx').hidden=true}
+function resetStaff(){editId=null;['su','sp','sn','sg'].forEach(i=>$(i).value='');$('su').disabled=false;$('sp').disabled=false;$('sa').textContent='Agregar usuario';$('sx').hidden=true}
 $('sx').onclick=resetStaff;
 $('sa').onclick=async()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').value,n=$('sn').value.trim(),m=$('sm');
- const cel=$('sc').value.trim()?normTel($('sc').value):'';
- if(cel===null){msg(m,'Celular inválido (9 dígitos).','err');return}
- const extra={nombre:n,rol:$('sr').value,celular:cel,apikey:$('sk').value.trim(),telegram:$('sg').value.trim()};
+ const extra={nombre:n,rol:$('sr').value,telegram:$('sg').value.trim()};
  if(editId){if(!n){msg(m,'Falta el nombre.','err');return}
   try{await updateDoc(doc(db,'staff',editId),extra);msg(m,'Cambios guardados.','ok');resetStaff()}catch(e){msg(m,'No se pudo guardar.','err')}return}
  if(!okU(u)||p.length<6||!n){msg(m,'Usuario (3-30: letras, números, . _ -), contraseña mín. 6 y nombre.','err');return}
