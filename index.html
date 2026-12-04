@@ -83,7 +83,7 @@ input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none
    <input id="kq" placeholder="Buscar por nombre o celular" style="margin-bottom:12px"><div id="kl"></div>
   </div>
 
-  <div id="t-cfg" hidden>
+  <div id="t-cfg" hidden><div id="cm"></div>
    <div class="card"><b>Servicios</b><div id="cs"></div>
     <div class="rowc"><input id="ns" maxlength="40" placeholder="Nuevo servicio"><input id="np2" type="number" min="0" placeholder="S/"><button class="btn s" id="as">Agregar</button></div>
     <button class="btn s" id="seed" hidden>Cargar servicios y barberos iniciales</button></div>
@@ -311,15 +311,18 @@ function renderCli(){const L=$('kl');L.textContent='';const q=$('kq').value.trim
 $('kq').oninput=renderCli;
 
 /* ---------- Servicios y barberos ---------- */
+let tcm;function gcfg(p){const m=$('cm');msg(m,'Guardando…','ok');
+ p.then(()=>msg(m,'✅ Guardado','ok')).catch(e=>msg(m,'❌ No se pudo guardar: '+(e.code||e.message),'err'))
+  .finally(()=>{clearTimeout(tcm);tcm=setTimeout(()=>{m.className='';m.textContent=''},3000)});scrollTo({top:0,behavior:'smooth'})}
 function renderCfg(){if(!sess||sess.rol!=='admin')return;
  const S=$('cs'),B=$('cb');S.textContent='';B.textContent='';
  [...servicios].sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach(x=>{const r=el('div','rowc'),n=el('input'),p=el('input'),a=el('input');
   n.value=x.nombre;p.type='number';p.min=0;p.value=x.precio;a.type='checkbox';a.checked=x.activo!==false;
-  r.append(n,p,a,el('span','mu','Activo'),btn('Guardar',()=>updateDoc(doc(db,'servicios',x.id),{nombre:n.value.trim(),precio:Number(p.value)||0,activo:a.checked}).catch(()=>alert('Error'))),
+  r.append(n,p,a,el('span','mu','Activo'),btn('Guardar',()=>gcfg(updateDoc(doc(db,'servicios',x.id),{nombre:n.value.trim(),precio:Number(p.value)||0,activo:a.checked}))),
    btn('✕',()=>{if(confirm('¿Borrar '+x.nombre+'?'))deleteDoc(doc(db,'servicios',x.id))}));S.append(r)});
  [...barberos].sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach(x=>{const r=el('div','rowc'),n=el('input'),a=el('input');
   n.value=x.nombre;a.type='checkbox';a.checked=x.activo!==false;
-  r.append(n,a,el('span','mu','Activo'),btn('Guardar',()=>updateDoc(doc(db,'barberos',x.id),{nombre:n.value.trim(),activo:a.checked}).catch(()=>alert('Error'))),
+  r.append(n,a,el('span','mu','Activo'),btn('Guardar',()=>gcfg(updateDoc(doc(db,'barberos',x.id),{nombre:n.value.trim(),activo:a.checked}))),
    btn('✕',()=>{if(confirm('¿Borrar '+x.nombre+'?'))deleteDoc(doc(db,'barberos',x.id))}));B.append(r)});
  $('seed').hidden=servicios.length>0||barberos.length>0}
 $('as').onclick=()=>{const n=$('ns').value.trim();if(!n)return;addDoc(collection(db,'servicios'),{nombre:n,precio:Number($('np2').value)||0,activo:true}).then(()=>{$('ns').value='';$('np2').value=''}).catch(()=>alert('Error'))};
