@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Barbería – Reservas</title>
+<title>Pelukeate Barber – Reservas</title>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f3ee;--card:#fff;--tx:#1d1b18;--mu:#6b655c;--ac:#b8862b;--acx:#fff;--bd:#e3ddd2;--ok:#2e7d4f;--no:#b3402f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130f;--card:#201d18;--tx:#f1ece2;--mu:#a39a8b;--ac:#d9a441;--acx:#1a1408;--bd:#34302a;--ok:#5cc08a;--no:#e27c6b}}
@@ -36,9 +36,11 @@ input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none
 .rowc input{width:auto;flex:1 1 110px}.rowc input[type=number]{flex:0 0 84px}.rowc input[type=checkbox]{flex:0 0 auto;height:auto}
 .al{background:var(--ac);color:var(--acx);padding:10px 14px;border-radius:10px;margin-bottom:12px;font-weight:600;cursor:pointer}
 .ed{border-top:1px dashed var(--bd);margin-top:10px;padding-top:6px}
+summary{cursor:pointer;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:" ▾";color:var(--mu)}details[open]>summary::after{content:" ▴"}details[open]>summary{margin-bottom:8px}
+h3{margin:16px 0 8px;font-size:1rem}
 [hidden]{display:none!important}
 </style></head><body>
-<header><h1>✂️ Barbería Clásica</h1>
+<header><h1>✂️ Pelukeate Barber</h1>
 <nav><button id="nc" class="on">Reservar</button><button id="np">Panel del personal</button></nav></header>
 <main>
 <div id="cfg" class="msg err" hidden>Falta configurar Firebase: pega tus datos en <code>firebaseConfig</code>.</div>
@@ -75,7 +77,7 @@ input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none
     <button class="btn" id="wg">Guardar atención</button><div id="wm"></div></div>
    <div class="stats"><div class="stat"><b id="s1">0</b><span class="mu">Total</span></div><div class="stat"><b id="s2">0</b><span class="mu">Pend.</span></div><div class="stat"><b id="s3">0</b><span class="mu">Conf.</span></div><div class="stat"><b id="s4">0</b><span class="mu">Hoy</span></div></div>
    <div class="tabs"><select id="fb"></select>
-   <select id="fe"><option value="">Todos los estados</option><option>pendiente</option><option>confirmada</option><option>completada</option><option>cancelada</option></select></div>
+   <select id="fe"><option value="">Por confirmar y confirmadas</option><option value="pendiente">Solo por confirmar</option><option value="confirmada">Solo confirmadas</option><option value="completada">Completadas</option><option value="cancelada">Canceladas</option><option value="todas">Todas</option></select></div>
    <div id="list"></div>
   </div>
 
@@ -84,11 +86,11 @@ input[type=date],input[type=time],select{-webkit-appearance:none;appearance:none
   </div>
 
   <div id="t-cfg" hidden><div id="cm"></div>
-   <div class="card"><b>Servicios</b><div id="cs"></div>
+   <details class="card" id="ds"><summary>Servicios</summary><div id="cs"></div>
     <div class="rowc"><input id="ns" maxlength="40" placeholder="Nuevo servicio"><input id="np2" type="number" min="0" placeholder="S/"><button class="btn s" id="as">Agregar</button></div>
-    <button class="btn s" id="seed" hidden>Cargar servicios y barberos iniciales</button></div>
-   <div class="card"><b>Barberos</b><p class="mu" style="margin:4px 0">El nombre debe ser igual al “Nombre del barbero” del usuario en Personal.</p><div id="cb"></div>
-    <div class="rowc"><input id="nb" maxlength="30" placeholder="Nuevo barbero"><button class="btn s" id="ab">Agregar</button></div></div>
+    <button class="btn s" id="seed" hidden>Cargar servicios y barberos iniciales</button></details>
+   <details class="card"><summary>Barberos</summary><p class="mu" style="margin:4px 0">El nombre debe ser igual al “Nombre del barbero” del usuario en Personal.</p><div id="cb"></div>
+    <div class="rowc"><input id="nb" maxlength="30" placeholder="Nuevo barbero"><button class="btn s" id="ab">Agregar</button></div></details>
   </div>
 
   <div id="t-staff" hidden>
@@ -197,7 +199,7 @@ $('go').onclick=async()=>{const m=$('m'),sel=$('s').selectedOptions[0],tel=normT
   b.set(doc(collection(db,'citas')),d);
   b.set(doc(db,'ocupados',kid(d.barbero,d.fecha,d.hora)),{barbero:d.barbero,fecha:d.fecha,hora:d.hora});
   await b.commit();
-  msg(m,`✅ ¡Reserva enviada! ${d.servicio} (S/ ${d.precio}) el ${fd(d.fecha)} a las ${d.hora}${d.barbero!=='Cualquiera'?' con '+d.barbero:''}. Te confirmaremos por WhatsApp al +${tel}.`,'ok');
+  msg(m,`✅ ¡Reserva enviada a Pelukeate Barber! ${d.servicio} (S/ ${d.precio}) el ${fd(d.fecha)} a las ${d.hora}${d.barbero!=='Cualquiera'?' con '+d.barbero:''}. Te confirmaremos por WhatsApp al +${tel}.`,'ok');
   ['n','t','e','o'].forEach(i=>$(i).value='');$('h').value=''}
  catch(e){msg(m,e.code==='permission-denied'?'Esa hora acaba de ser tomada. Elige otra.':'No se pudo enviar. Inténtalo de nuevo.','err')}
  $('go').disabled=false};
@@ -241,12 +243,12 @@ function beep(){ctx();try{[880,1175].forEach((f,i)=>{const o=ac.createOscillator
  o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)});
  navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
 function alerta(){const a=$('al');a.hidden=!nuevas;a.textContent=`🔔 ${nuevas} reserva${nuevas>1?'s':''} nueva${nuevas>1?'s':''} (toca para limpiar)`;
- document.title=(nuevas?`(${nuevas}) `:'')+'Barbería – Reservas'}
+ document.title=(nuevas?`(${nuevas}) `:'')+'Pelukeate Barber – Reservas'}
 $('al').onclick=()=>{nuevas=0;alerta()};
 
 /* ---------- Citas ---------- */
 function wa(c){const p=c.telefono.replace(/\D/g,''),t=/^9\d{8}$/.test(p)?'51'+p:p,con=c.barbero&&c.barbero!=='Cualquiera'?' con '+c.barbero:'';
- return `https://wa.me/${t}?text=`+encodeURIComponent(`Hola ${c.nombre.split(' ')[0]}, tu cita del ${fd(c.fecha)} a las ${c.hora}${con} (${real(c)}, S/ ${pre(c)}) está confirmada ✂️`)}
+ return `https://wa.me/${t}?text=`+encodeURIComponent(`Hola ${c.nombre.split(' ')[0]}, tu cita del ${fd(c.fecha)} a las ${c.hora}${con} (${real(c)}, S/ ${pre(c)}) está confirmada en Pelukeate Barber ✂️`)}
 const libera=c=>deleteDoc(doc(db,'ocupados',kid(c.barbero,c.fecha,c.hora))).catch(()=>{});
 
 function editForm(c){const f=el('div','ed'),ba=['Cualquiera',...bs()];if(!ba.includes(c.barbero))ba.push(c.barbero);
@@ -270,9 +272,10 @@ function render(){
  $('s1').textContent=citas.length;$('s2').textContent=citas.filter(c=>c.estado==='pendiente').length;
  $('s3').textContent=citas.filter(c=>c.estado==='confirmada').length;$('s4').textContent=citas.filter(c=>c.fecha===hoy()).length;
  const L=$('list');L.textContent='';
- const rows=citas.filter(c=>(!fb||c.barbero===fb)&&(!fe||c.estado===fe));
- if(!rows.length){L.append(el('p','mu','No hay citas.'));return}
- rows.forEach(c=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),b=el('div');
+ const vis=c=>fe===''?(c.estado==='pendiente'||c.estado==='confirmada'):(fe==='todas'||c.estado===fe);
+ const rows=citas.filter(c=>(!fb||c.barbero===fb)&&vis(c));
+ if(!rows.length){L.append(el('p','mu',fe===''?'No hay citas por atender. Las completadas se buscan en el filtro de estados.':'No hay citas.'));return}
+ const tarjeta=c=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),b=el('div');
   a.append(el('b',null,c.nombre),el('div','mu',`${fd(c.fecha)} · ${c.hora} · ${c.servicio} (S/ ${c.precio??'-'}) · Barbero: ${c.barbero}${c.origen==='local'?' · 🏪 Local':''}`));
   if(c.servicioReal||c.precioFinal!=null)a.append(el('div','mu',`✔ Realizado: ${real(c)} · S/ ${pre(c)}`));
   a.append(el('div','mu',`📞 ${c.telefono}${c.correo?' · ✉️ '+c.correo:''}${c.notas?' · “'+c.notas+'”':''}`));
@@ -283,7 +286,11 @@ function render(){
     updateDoc(doc(db,'citas',c.id),{estado:st}).then(()=>{if(st==='cancelada')libera(c)}).catch(()=>alert('No se pudo actualizar'))}))});
   if(sess.rol==='admin'){ac.append(btn('Editar',()=>{editCita=editCita===c.id?null:c.id;render()}));
    ac.append(btn('Eliminar',()=>{if(confirm('¿Eliminar esta cita?'))deleteDoc(doc(db,'citas',c.id)).then(()=>libera(c)).catch(()=>alert('No se pudo eliminar'))}))}
-  d.append(top,ac);if(editCita===c.id)d.append(editForm(c));L.append(d)})}
+  d.append(top,ac);if(editCita===c.id)d.append(editForm(c));return d};
+ const sec=(t,a)=>{if(!a.length)return;L.append(el('h3',null,`${t} (${a.length})`));a.forEach(c=>L.append(tarjeta(c)))};
+ if(fe===''){sec('⏳ Por confirmar',rows.filter(c=>c.estado==='pendiente'));
+  sec('✅ Confirmadas',rows.filter(c=>c.estado==='confirmada').sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)))}
+ else rows.forEach(c=>L.append(tarjeta(c)))}
 $('fb').onchange=render;$('fe').onchange=render;
 
 /* ---------- Atención en el local y clientes ---------- */
@@ -306,7 +313,7 @@ function renderCli(){const L=$('kl');L.textContent='';const q=$('kq').value.trim
  r.forEach(k=>{const d=el('div','card'),top=el('div','cita'),a=el('div'),ac=el('div','acts');
   a.append(el('b',null,k.nombre||'-'),el('div','mu','📞 +'+k.telefono+(k.ultima?' · última visita '+fd(k.ultima):'')));
   if(sess.rol==='admin')ac.append(btn('Atender',()=>{showT('citas');$('wf').hidden=false;$('wt').value=k.telefono;$('wn').value=k.nombre}));
-  ac.append(btn('Invitar a reservar',()=>window.open(`https://wa.me/${k.telefono}?text=`+encodeURIComponent(`Hola ${(k.nombre||'').split(' ')[0]}, gracias por visitarnos ✂️ Reserva tu próxima cita aquí: ${location.href.split('#')[0]}`),'_blank','noopener')));
+  ac.append(btn('Invitar a reservar',()=>window.open(`https://wa.me/${k.telefono}?text=`+encodeURIComponent(`Hola ${(k.nombre||'').split(' ')[0]}, gracias por visitarnos en Pelukeate Barber ✂️ Reserva tu próxima cita aquí: ${location.href.split('#')[0]}`),'_blank','noopener')));
   top.append(a,ac);d.append(top);L.append(d)})}
 $('kq').oninput=renderCli;
 
@@ -324,7 +331,7 @@ function renderCfg(){if(!sess||sess.rol!=='admin')return;
   n.value=x.nombre;a.type='checkbox';a.checked=x.activo!==false;
   r.append(n,a,el('span','mu','Activo'),btn('Guardar',()=>gcfg(updateDoc(doc(db,'barberos',x.id),{nombre:n.value.trim(),activo:a.checked}))),
    btn('✕',()=>{if(confirm('¿Borrar '+x.nombre+'?'))deleteDoc(doc(db,'barberos',x.id))}));B.append(r)});
- $('seed').hidden=servicios.length>0||barberos.length>0}
+ $('seed').hidden=servicios.length>0||barberos.length>0;if(!$('seed').hidden)$('ds').open=true}
 $('as').onclick=()=>{const n=$('ns').value.trim();if(!n)return;addDoc(collection(db,'servicios'),{nombre:n,precio:Number($('np2').value)||0,activo:true}).then(()=>{$('ns').value='';$('np2').value=''}).catch(()=>alert('Error'))};
 $('ab').onclick=()=>{const n=$('nb').value.trim();if(!n)return;addDoc(collection(db,'barberos'),{nombre:n,activo:true}).then(()=>$('nb').value='').catch(()=>alert('Error'))};
 $('seed').onclick=async()=>{try{for(const [nombre,precio] of DEF_S)await addDoc(collection(db,'servicios'),{nombre,precio,activo:true});
@@ -357,7 +364,7 @@ $('sa').onclick=async()=>{const u=$('su').value.trim().toLowerCase(),p=$('sp').v
 $('rx').onclick=()=>{const f=$('rd').value;if(!f)return alert('Elige un día');
  const est=$('ri').checked?['completada','confirmada']:['completada'];
  const rows=citas.filter(c=>c.fecha===f&&est.includes(c.estado));
- if(!rows.length)return alert('No hay citas para ese día con esos estados.');
+ if(!rows.length)return alert('No hay citas para ese día con esos estados. Los días anteriores a 30 días están en tu hoja de Google (Historial).');
  const by={};rows.forEach(c=>(by[c.barbero]=by[c.barbero]||[]).push(c));
  const res=[['Barbero','Clientes','Monto (S/)']],det=[['Barbero','Servicio realizado','Cantidad','Monto (S/)']],hojas=[];let tc=0,tm=0;
  Object.keys(by).sort().forEach(b=>{const L=by[b].sort((x,y)=>x.hora.localeCompare(y.hora)),m=L.reduce((s,c)=>s+pre(c),0),sx={};
